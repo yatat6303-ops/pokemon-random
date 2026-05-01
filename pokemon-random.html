@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ランダムポケモン図鑑</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
+      transition: background 0.6s ease;
+      padding: 20px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 28px;
+      padding: 40px 36px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card:hover { transform: translateY(-4px); box-shadow: 0 28px 70px rgba(0,0,0,0.3); }
+    .card:active { transform: translateY(0); }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: -60px; right: -60px;
+      width: 180px; height: 180px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 50%;
+    }
+
+    .number {
+      font-size: 14px;
+      color: rgba(255,255,255,0.7);
+      font-weight: 600;
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+    }
+
+    .img-wrapper {
+      width: 200px; height: 200px;
+      margin: 0 auto 8px;
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .pokemon-img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 24px rgba(0,0,0,0.2));
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .pokemon-img.hidden { opacity: 0; transform: scale(0.85); }
+
+    .spinner {
+      position: absolute;
+      width: 60px; height: 60px;
+      border: 4px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+
+    .spinner.visible { display: block; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .name {
+      font-size: 32px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+
+    .types {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .type-badge {
+      padding: 4px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(255,255,255,0.25);
+      border: 1px solid rgba(255,255,255,0.4);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .stats {
+      background: rgba(0,0,0,0.15);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 28px;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .stat-row:last-child { margin-bottom: 0; }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.7);
+      width: 42px;
+      text-align: right;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .stat-bar-bg {
+      flex: 1;
+      height: 8px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .stat-bar {
+      height: 100%;
+      background: linear-gradient(90deg, rgba(255,255,255,0.6), rgba(255,255,255,0.9));
+      border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+
+    .stat-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      width: 28px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.9);
+      color: #333;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 36px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    }
+
+    .btn:hover { background: #fff; transform: scale(1.04); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .hint {
+      margin-top: 12px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.5);
+    }
+
+    @media (max-width: 440px) {
+      .card { padding: 28px 20px; }
+      .name { font-size: 26px; }
+      .img-wrapper { width: 160px; height: 160px; }
+    }
+  </style>
+</head>
+<body>
+<div class="card" id="card" onclick="fetchRandom()" title="クリックで次のポケモン">
+  <p class="number" id="number">No. ???</p>
+  <div class="img-wrapper">
+    <div class="spinner" id="spinner"></div>
+    <img class="pokemon-img hidden" id="img" src="" alt="" />
+  </div>
+  <h1 class="name" id="name">読み込み中...</h1>
+  <div class="types" id="types"></div>
+  <div class="stats" id="stats"></div>
+  <button class="btn" id="btn" onclick="event.stopPropagation(); fetchRandom()">
+    ✨ 次のポケモン
+  </button>
+  <p class="hint">カードをクリックしても切り替わるで！</p>
+</div>
+
+<script>
+  const TYPE_COLORS = {
+    normal:   ['#A8A878','#6D6D4E'], fire:     ['#F08030','#9C531F'],
+    water:    ['#6890F0','#445E9C'], electric: ['#F8D030','#A1871F'],
+    grass:    ['#78C850','#4E8234'], ice:      ['#98D8D8','#638D8D'],
+    fighting: ['#C03028','#7D1F1A'], poison:   ['#A040A0','#682A68'],
+    ground:   ['#E0C068','#927D44'], flying:   ['#A890F0','#6D5E9C'],
+    psychic:  ['#F85888','#A13959'], bug:      ['#A8B820','#6D7815'],
+    rock:     ['#B8A038','#786824'], ghost:    ['#705898','#493963'],
+    dragon:   ['#7038F8','#4924A1'], dark:     ['#705848','#49392F'],
+    steel:    ['#B8B8D0','#787887'], fairy:    ['#EE99AC','#9B6470'],
+  };
+
+  const TYPE_JP = {
+    normal:'ノーマル', fire:'ほのお', water:'みず', electric:'でんき',
+    grass:'くさ', ice:'こおり', fighting:'かくとう', poison:'どく',
+    ground:'じめん', flying:'ひこう', psychic:'エスパー', bug:'むし',
+    rock:'いわ', ghost:'ゴースト', dragon:'ドラゴン', dark:'あく',
+    steel:'はがね', fairy:'フェアリー',
+  };
+
+  const STAT_LABELS = { hp:'HP', attack:'こうげき', defense:'ぼうぎょ',
+    'special-attack':'とくこう', 'special-defense':'とくぼう', speed:'すばやさ' };
+
+  let loading = false;
+
+  async function fetchRandom() {
+    if (loading) return;
+    loading = true;
+
+    const btn = document.getElementById('btn');
+    const spinner = document.getElementById('spinner');
+    const img = document.getElementById('img');
+
+    btn.disabled = true;
+    spinner.classList.add('visible');
+    img.classList.add('hidden');
+
+    const id = Math.floor(Math.random() * 1025) + 1;
+
+    try {
+      const [pokemonRes, speciesRes] = await Promise.all([
+        fetch(`https://pokeapi.co/api/v2/pokemon/${id}`),
+        fetch(`https://pokeapi.co/api/v2/pokemon-species/${id}`)
+      ]);
+      const pokemon = await pokemonRes.json();
+      const species = await speciesRes.json();
+
+      const jaName = species.names.find(n => n.language.name === 'ja-Hrkt')?.name
+                  || species.names.find(n => n.language.name === 'ja')?.name
+                  || pokemon.name;
+
+      const types = pokemon.types.map(t => t.type.name);
+      const mainType = types[0];
+      const colors = TYPE_COLORS[mainType] || ['#667eea','#764ba2'];
+
+      document.body.style.setProperty('--bg',
+        `linear-gradient(135deg, ${colors[0]} 0%, ${colors[1]} 100%)`);
+
+      document.getElementById('number').textContent = `No. ${String(id).padStart(4,'0')}`;
+      document.getElementById('name').textContent = jaName;
+
+      const typesEl = document.getElementById('types');
+      typesEl.innerHTML = types.map(t =>
+        `<span class="type-badge">${TYPE_JP[t] || t}</span>`
+      ).join('');
+
+      const statsEl = document.getElementById('stats');
+      statsEl.innerHTML = pokemon.stats.map(s => {
+        const key = s.stat.name;
+        const val = s.base_stat;
+        const pct = Math.min(100, Math.round(val / 255 * 100));
+        const label = STAT_LABELS[key] || key;
+        return `<div class="stat-row">
+          <span class="stat-label">${label}</span>
+          <div class="stat-bar-bg"><div class="stat-bar" style="width:${pct}%"></div></div>
+          <span class="stat-val">${val}</span>
+        </div>`;
+      }).join('');
+
+      const artwork = pokemon.sprites?.other?.['official-artwork']?.front_default
+                   || pokemon.sprites?.front_default;
+
+      img.onload = () => {
+        spinner.classList.remove('visible');
+        img.classList.remove('hidden');
+        loading = false;
+        btn.disabled = false;
+      };
+      img.onerror = () => {
+        spinner.classList.remove('visible');
+        img.classList.remove('hidden');
+        loading = false;
+        btn.disabled = false;
+      };
+      img.src = artwork || '';
+      img.alt = jaName;
+
+    } catch (e) {
+      console.error(e);
+      spinner.classList.remove('visible');
+      document.getElementById('name').textContent = 'エラー、もう一回やで！';
+      loading = false;
+      btn.disabled = false;
+    }
+  }
+
+  fetchRandom();
+</script>
+</body>
+</html>
