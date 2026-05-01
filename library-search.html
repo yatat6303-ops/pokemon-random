@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>近くの図書館を探す</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-align: center;
+      letter-spacing: 0.05em;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 32px;
+      text-align: center;
+    }
+
+    .search-btn {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      border: none;
+      padding: 16px 36px;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+      box-shadow: 0 8px 24px rgba(102,126,234,0.4);
+      letter-spacing: 0.05em;
+      margin-bottom: 32px;
+    }
+
+    .search-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(102,126,234,0.5);
+    }
+
+    .search-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .search-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .status {
+      font-size: 0.95rem;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 24px;
+      text-align: center;
+      min-height: 24px;
+    }
+
+    .status.error {
+      color: #ff6b6b;
+    }
+
+    .spinner {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border: 3px solid rgba(255,255,255,0.2);
+      border-top-color: #667eea;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 24px;
+    }
+
+    .spinner.visible {
+      display: block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .results-header {
+      font-size: 1rem;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+      width: 100%;
+      max-width: 1000px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 20px;
+      padding: 24px;
+      transition: transform 0.2s, box-shadow 0.2s;
+      animation: fadeIn 0.4s ease forwards;
+      opacity: 0;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.3);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-rank {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: rgba(255,255,255,0.4);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+    }
+
+    .card-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .card-name a {
+      color: #a5b4fc;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .card-name a:hover {
+      color: #c7d2fe;
+      text-decoration: underline;
+    }
+
+    .card-info {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.88rem;
+      color: rgba(255,255,255,0.75);
+    }
+
+    .info-icon {
+      flex-shrink: 0;
+      width: 18px;
+      text-align: center;
+      margin-top: 1px;
+      font-size: 0.9rem;
+    }
+
+    .distance-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, rgba(102,126,234,0.3), rgba(118,75,162,0.3));
+      border: 1px solid rgba(102,126,234,0.4);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #c7d2fe;
+      margin-bottom: 12px;
+    }
+
+    .attribution {
+      margin-top: 40px;
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.4);
+      text-align: center;
+    }
+
+    .attribution a {
+      color: rgba(255,255,255,0.5);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 480px) {
+      h1 { font-size: 1.5rem; }
+      .cards-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <h1>📚 近くの図書館を探す</h1>
+  <p class="subtitle">現在地から近い図書館を検索します</p>
+
+  <button class="search-btn" id="searchBtn" onclick="searchLibraries()">
+    📍 現在地から図書館を検索
+  </button>
+
+  <div class="spinner" id="spinner"></div>
+  <div class="status" id="status"></div>
+  <div class="results-header" id="resultsHeader"></div>
+  <div class="cards-grid" id="cardsGrid"></div>
+
+  <div class="attribution">
+    図書館データ提供：<a href="https://calil.jp/" target="_blank" rel="noopener">カーリル</a>
+  </div>
+
+  <script>
+    const APPKEY = '3e2c10d3e43bf56cf070a02bf39698cd';
+    let isLoading = false;
+
+    function haversineKm(lat1, lng1, lat2, lng2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2
+        + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180)
+        * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      el.className = 'status' + (isError ? ' error' : '');
+    }
+
+    function setLoading(loading) {
+      isLoading = loading;
+      document.getElementById('spinner').className = 'spinner' + (loading ? ' visible' : '');
+      document.getElementById('searchBtn').disabled = loading;
+    }
+
+    async function searchLibraries() {
+      if (isLoading) return;
+
+      if (!navigator.geolocation) {
+        setStatus('このブラウザは位置情報をサポートしていません', true);
+        return;
+      }
+
+      setLoading(true);
+      setStatus('現在地を取得中...');
+      document.getElementById('cardsGrid').innerHTML = '';
+      document.getElementById('resultsHeader').textContent = '';
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const { latitude: lat, longitude: lng } = pos.coords;
+          setStatus('図書館を検索中...');
+
+          try {
+            const url = `https://api.calil.jp/library?appkey=${APPKEY}&geocode=${lng},${lat}&limit=10&format=json&callback=no`;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+
+            setLoading(false);
+            setStatus('');
+
+            if (!data || data.length === 0) {
+              setStatus('近くに図書館が見つかりませんでした', true);
+              return;
+            }
+
+            document.getElementById('resultsHeader').textContent =
+              `📍 現在地から近い図書館 ${data.length} 件`;
+
+            const grid = document.getElementById('cardsGrid');
+            data.forEach((lib, i) => {
+              const [libLng, libLat] = (lib.geocode || ',').split(',').map(Number);
+              const km = (libLat && libLng)
+                ? haversineKm(lat, lng, libLat, libLng).toFixed(1)
+                : null;
+
+              const card = document.createElement('div');
+              card.className = 'card';
+              card.style.animationDelay = `${i * 60}ms`;
+
+              const nameHtml = lib.url
+                ? `<a href="${lib.url}" target="_blank" rel="noopener">${lib.formal || '名称不明'}</a>`
+                : (lib.formal || '名称不明');
+
+              const distHtml = km !== null
+                ? `<div class="distance-badge">📏 約 ${km} km</div>`
+                : '';
+
+              const addressHtml = lib.address
+                ? `<div class="info-row"><span class="info-icon">🏠</span><span>${lib.address}</span></div>`
+                : '';
+
+              const telHtml = lib.tel
+                ? `<div class="info-row"><span class="info-icon">📞</span><span>${lib.tel}</span></div>`
+                : '';
+
+              const cityHtml = (lib.prefecture || lib.city)
+                ? `<div class="info-row"><span class="info-icon">🗾</span><span>${lib.prefecture || ''}${lib.city ? ' ' + lib.city : ''}</span></div>`
+                : '';
+
+              card.innerHTML = `
+                <div class="card-rank"># ${i + 1}</div>
+                <div class="card-name">${nameHtml}</div>
+                ${distHtml}
+                <div class="card-info">
+                  ${cityHtml}
+                  ${addressHtml}
+                  ${telHtml}
+                </div>
+              `;
+              grid.appendChild(card);
+            });
+
+          } catch (err) {
+            setLoading(false);
+            setStatus(`APIエラー: ${err.message}`, true);
+          }
+        },
+        (err) => {
+          setLoading(false);
+          const msgs = {
+            1: '位置情報の取得が拒否されました。ブラウザの設定を確認してください。',
+            2: '位置情報を取得できませんでした。',
+            3: '位置情報の取得がタイムアウトしました。',
+          };
+          setStatus(msgs[err.code] || '位置情報の取得に失敗しました', true);
+        },
+        { timeout: 10000, maximumAge: 60000 }
+      );
+    }
+  </script>
+</body>
+</html>
